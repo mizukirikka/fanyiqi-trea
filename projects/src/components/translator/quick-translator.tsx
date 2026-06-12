@@ -101,11 +101,30 @@ export function QuickTranslator() {
   }, []);
 
   const handleFeedback = useCallback(
-    (feedbackType: "good" | "bad") => {
+    async (feedbackType: "good" | "bad") => {
       if (!result) return;
+
       setResult((prev) =>
         prev ? { ...prev, feedback: feedbackType } : null
       );
+
+      // 点击靠谱时保存到数据库
+      if (feedbackType === "good") {
+        try {
+          await fetch("/api/saved", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              source_text: result.sourceText,
+              translated_text: result.translation,
+              reading: result.reading,
+              direction: result.direction,
+            }),
+          });
+        } catch (error) {
+          console.error("保存靠谱记录失败:", error);
+        }
+      }
     },
     [result]
   );

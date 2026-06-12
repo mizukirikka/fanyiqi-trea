@@ -87,6 +87,8 @@
 | `/api/history` | GET | 获取翻译历史（参数: keyword, page, pageSize, direction） |
 | `/api/history` | POST | 创建翻译记录（参数: source_text, translated_text, reading, direction） |
 | `/api/history/[id]/feedback` | PATCH | 更新反馈（参数: feedback: "good"\|"bad"） |
+| `/api/saved` | GET | 获取已保存的靠谱翻译（参数: keyword, page, pageSize, direction） |
+| `/api/saved` | POST | 保存靠谱翻译（参数: source_text, translated_text, reading, direction） |
 
 ## 数据库表
 
@@ -103,6 +105,19 @@
 | created_at | timestamptz | 创建时间 |
 
 RLS: 场景 A（公开读写，使用 service_role_key）
+
+### saved_translations（靠谱翻译收藏）
+
+| 字段 | 类型 | 说明 |
+|------|------|------|
+| id | varchar(36) | UUID 主键 |
+| source_text | text | 原文 |
+| translated_text | text | 翻译 |
+| reading | text | 假名注音 |
+| direction | varchar(10) | 翻译方向 (ja2zh/zh2ja) |
+| created_at | timestamptz | 创建时间 |
+
+说明：仅保存用户点击"靠谱"的翻译记录。
 
 ## 构建与测试命令
 

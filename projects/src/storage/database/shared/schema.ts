@@ -24,3 +24,20 @@ export const translationHistory = pgTable(
     index("translation_history_direction_idx").on(table.direction),
   ]
 );
+
+// 已保存的翻译记录（只保存靠谱的）
+export const savedTranslations = pgTable(
+  "saved_translations",
+  {
+    id: varchar("id", { length: 36 }).primaryKey().default(sql`gen_random_uuid()`),
+    source_text: text("source_text").notNull(),
+    translated_text: text("translated_text").notNull(),
+    reading: text("reading"),
+    direction: varchar("direction", { length: 10 }).notNull().default("ja2zh"),
+    created_at: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    index("saved_translations_created_at_idx").on(table.created_at),
+    index("saved_translations_direction_idx").on(table.direction),
+  ]
+);
