@@ -3,9 +3,11 @@ set -Eeuo pipefail
 
 COZE_WORKSPACE_PATH="${COZE_WORKSPACE_PATH:-$(pwd)}"
 
-cd "${COZE_WORKSPACE_PATH}"
+# 定位到项目子目录
+PROJECT_DIR="${COZE_WORKSPACE_PATH}/projects"
+cd "${PROJECT_DIR}"
 
-echo "Installing dependencies..."
+echo "Installing dependencies in ${PROJECT_DIR}..."
 pnpm install --prefer-frozen-lockfile --prefer-offline --loglevel debug --reporter=append-only
 
 echo "Building the Next.js project..."

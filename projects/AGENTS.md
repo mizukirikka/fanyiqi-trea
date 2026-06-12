@@ -112,3 +112,42 @@ RLS: 场景 A（公开读写，使用 service_role_key）
 - Lint: `pnpm lint:build`
 - 数据库同步: `coze-coding-ai db upgrade`
 - 数据库模型生成: `coze-coding-ai db generate-models`
+
+## 平台配置说明
+
+### 项目定位
+
+- **工作区根目录**: `/workspace/projects/`
+- **技术项目根目录**: `/workspace/projects/projects/`（子目录形式）
+- **项目类型**: Web 预览型（Next.js 16 App Router + 自定义 HTTP Server）
+- **预览端口**: 5000
+
+### `.coze` 配置映射
+
+| 层级 | 文件位置 | 职责 |
+|------|----------|------|
+| 根 `.coze` | `/workspace/projects/.coze` | 平台最终读取入口，调度子目录脚本 |
+| 子项目 `.coze` | `/workspace/projects/projects/.coze` | 记录 sub_id、name、完整配置 |
+
+### 预览链路
+
+- **dev.build**: `bash projects/scripts/prepare.sh` - 安装依赖
+- **dev.run**: `bash projects/scripts/dev.sh` - 启动开发服务（绑定 0.0.0.0:5000）
+- **dev.validate**: `bash projects/scripts/validate.sh` - 类型检查 + Lint
+
+### 部署链路
+
+- **deploy.build**: `bash projects/scripts/build.sh` - 依赖安装 + `pnpm next build` + `pnpm tsup` 打包 server
+- **deploy.run**: `bash projects/scripts/start.sh` - 启动生产服务（`node dist/server.js`）
+- **端口固定**: 5000
+
+### 脚本工作目录规范
+
+所有脚本内部使用 `${COZE_WORKSPACE_PATH}/projects` 定位到技术项目根目录，确保 `pnpm`、`node` 等命令在正确目录执行。
+
+### 维护注意事项
+
+1. **包管理器限制**: 仅允许 `pnpm`，禁止 `npm` 或 `yarn`
+2. **端口约束**: 所有 HTTP 服务必须绑定 `0.0.0.0:5000`
+3. **工作目录**: 修改脚本时确保使用 `${COZE_WORKSPACE_PATH}/projects` 进入正确目录
+4. **Node 版本**: 需要 `nodejs-24`
