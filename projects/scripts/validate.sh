@@ -3,8 +3,10 @@ set -Eeuo pipefail
 
 COZE_WORKSPACE_PATH="${COZE_WORKSPACE_PATH:-$(pwd)}"
 
-cd "${COZE_WORKSPACE_PATH}"
+# 定位到项目子目录
+PROJECT_DIR="${COZE_WORKSPACE_PATH}/projects"
+cd "${PROJECT_DIR}"
 
-echo "🔍 Running validate..."
+echo "Running validate..."
 pnpm validate
-echo "✅ Validate passed!"
+echo "Validate passed!"

@@ -1,13 +1,14 @@
 #!/bin/bash
 set -Eeuo pipefail
 
-
 PORT=5000
+HOSTNAME=0.0.0.0
 COZE_WORKSPACE_PATH="${COZE_WORKSPACE_PATH:-$(pwd)}"
 DEPLOY_RUN_PORT=5000
 
-
-cd "${COZE_WORKSPACE_PATH}"
+# 定位到项目子目录
+PROJECT_DIR="${COZE_WORKSPACE_PATH}/projects"
+cd "${PROJECT_DIR}"
 
 kill_port_if_listening() {
     local pids
@@ -31,4 +32,4 @@ echo "Clearing port ${PORT} before start."
 kill_port_if_listening
 echo "Starting HTTP service on port ${PORT} for dev..."
 
-PORT=$PORT pnpm tsx watch src/server.ts
+PORT=${PORT} HOSTNAME=${HOSTNAME} pnpm tsx watch src/server.ts
