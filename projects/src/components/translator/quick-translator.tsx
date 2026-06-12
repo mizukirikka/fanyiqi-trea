@@ -32,13 +32,40 @@ export function QuickTranslator() {
 
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.lang = "ja-JP";
-    utterance.rate = 0.9;
 
-    // Try to find a Japanese voice
+    // 温柔女声参数：稍慢语速，稍高音调
+    utterance.rate = 0.85;
+    utterance.pitch = 1.1;
+
+    // 优先选择日语女声
     const voices = window.speechSynthesis.getVoices();
-    const jaVoice = voices.find((v) => v.lang.startsWith("ja"));
-    if (jaVoice) {
-      utterance.voice = jaVoice;
+    const jaVoices = voices.filter((v) => v.lang.startsWith("ja"));
+
+    // 女声关键词匹配（按优先级排序）
+    const femaleKeywords = [
+      "女", "Female", "haruka", "kyoko", "sakura",
+      "mei", "yui", "himari", "femi", "aqui"
+    ];
+
+    // 尝试按关键词找女声
+    let femaleVoice = jaVoices.find((v) =>
+      femaleKeywords.some((kw) => v.name.toLowerCase().includes(kw.toLowerCase()))
+    );
+
+    // 如果没找到，尝试找 Google 日语语音
+    if (!femaleVoice) {
+      femaleVoice = jaVoices.find((v) =>
+        v.name.toLowerCase().includes("google") && v.lang.includes("ja")
+      );
+    }
+
+    // 最后降级为任意日语语音
+    if (!femaleVoice && jaVoices.length > 0) {
+      femaleVoice = jaVoices[0];
+    }
+
+    if (femaleVoice) {
+      utterance.voice = femaleVoice;
     }
 
     utterance.onend = () => setIsPlaying(false);
