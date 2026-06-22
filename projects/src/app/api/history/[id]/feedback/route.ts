@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getSupabaseClient } from "@/storage/database/supabase-client";
+import { getDb, translationHistory } from "@/storage/database/drizzle-client";
+import { eq } from "drizzle-orm";
 
 export async function PATCH(
   request: NextRequest,
@@ -19,28 +20,39 @@ export async function PATCH(
     );
   }
 
-  const client = getSupabaseClient();
+  try {
+    const db = getDb();
 
-  const { data, error } = await client
-    .from("translation_history")
-    .update({ feedback })
-    .eq("id", id)
-    .select()
-    .maybeSingle();
+    const result = await db
+      .update(translationHistory)
+      .set({ feedback })
+      .where(eq(translationHistory.id, id))
+      .returning();
 
-  if (error) {
+    if (result.length === 0) {
+      return NextResponse.json(
+        { error: "记录不存在" },
+        { status: 404 }
+      );
+    }
+
+    const updated = result[0];
+    return NextResponse.json({
+      data: {
+        id: updated.id,
+        source_text: updated.source_text,
+        translated_text: updated.translated_text,
+        reading: updated.reading,
+        direction: updated.direction,
+        feedback: updated.feedback,
+        created_at: updated.created_at,
+      }
+    });
+  } catch (error) {
+    console.error("Feedback update error:", error);
     return NextResponse.json(
-      { error: `更新失败: ${error.message}` },
+      { error: `更新失败: ${error instanceof Error ? error.message : "未知错误"}` },
       { status: 500 }
     );
   }
-
-  if (!data) {
-    return NextResponse.json(
-      { error: "记录不存在" },
-      { status: 404 }
-    );
-  }
-
-  return NextResponse.json({ data });
 }

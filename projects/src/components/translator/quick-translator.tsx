@@ -4,7 +4,7 @@ import { useState, useCallback } from "react";
 import { useTranslation } from "./use-translation";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { ThumbsUp, ThumbsDown, ArrowRightLeft, Loader2, Sparkles, Volume2, VolumeX } from "lucide-react";
+import { ThumbsUp, ThumbsDown, ArrowRightLeft, Loader2, Sparkles } from "lucide-react";
 
 interface QuickTranslation {
   translation: string;
@@ -18,62 +18,7 @@ export function QuickTranslator() {
   const [input, setInput] = useState("");
   const [direction, setDirection] = useState<"ja2zh" | "zh2ja">("ja2zh");
   const [result, setResult] = useState<QuickTranslation | null>(null);
-  const [isPlaying, setIsPlaying] = useState(false);
   const { translate, isTranslating, streamingText, abort } = useTranslation();
-
-  const handleSpeak = useCallback((text: string) => {
-    if (!window.speechSynthesis) return;
-
-    if (isPlaying) {
-      window.speechSynthesis.cancel();
-      setIsPlaying(false);
-      return;
-    }
-
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = "ja-JP";
-
-    // 温柔女声参数：稍慢语速，稍高音调
-    utterance.rate = 0.85;
-    utterance.pitch = 1.1;
-
-    // 优先选择日语女声
-    const voices = window.speechSynthesis.getVoices();
-    const jaVoices = voices.filter((v) => v.lang.startsWith("ja"));
-
-    // 女声关键词匹配（按优先级排序）
-    const femaleKeywords = [
-      "女", "Female", "haruka", "kyoko", "sakura",
-      "mei", "yui", "himari", "femi", "aqui"
-    ];
-
-    // 尝试按关键词找女声
-    let femaleVoice = jaVoices.find((v) =>
-      femaleKeywords.some((kw) => v.name.toLowerCase().includes(kw.toLowerCase()))
-    );
-
-    // 如果没找到，尝试找 Google 日语语音
-    if (!femaleVoice) {
-      femaleVoice = jaVoices.find((v) =>
-        v.name.toLowerCase().includes("google") && v.lang.includes("ja")
-      );
-    }
-
-    // 最后降级为任意日语语音
-    if (!femaleVoice && jaVoices.length > 0) {
-      femaleVoice = jaVoices[0];
-    }
-
-    if (femaleVoice) {
-      utterance.voice = femaleVoice;
-    }
-
-    utterance.onend = () => setIsPlaying(false);
-    utterance.onerror = () => setIsPlaying(false);
-
-    setIsPlaying(true);
-    window.speechSynthesis.speak(utterance);
-  }, [isPlaying]);
 
   const handleTranslate = useCallback(async () => {
     if (!input.trim()) return;
@@ -104,27 +49,12 @@ export function QuickTranslator() {
     async (feedbackType: "good" | "bad") => {
       if (!result) return;
 
+      // 更新本地状态
       setResult((prev) =>
         prev ? { ...prev, feedback: feedbackType } : null
       );
 
-      // 点击靠谱时保存到数据库
-      if (feedbackType === "good") {
-        try {
-          await fetch("/api/saved", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              source_text: result.sourceText,
-              translated_text: result.translation,
-              reading: result.reading,
-              direction: result.direction,
-            }),
-          });
-        } catch (error) {
-          console.error("保存靠谱记录失败:", error);
-        }
-      }
+      // 反馈已通过 /api/history/[id]/feedback 接口保存，无需额外操作
     },
     [result]
   );
@@ -228,20 +158,7 @@ export function QuickTranslator() {
                   </div>
                   {result.reading && (
                     <div>
-                      <div className="flex items-center gap-2 mb-1">
-                        <p className="text-xs text-muted-foreground">读音</p>
-                        <button
-                          onClick={() => handleSpeak(direction === "ja2zh" ? result.sourceText : result.translation)}
-                          className="inline-flex items-center justify-center w-6 h-6 rounded-full border border-neon/30 text-neon hover:bg-neon/10 transition-colors"
-                          title={isPlaying ? "停止播放" : "播放日文语音"}
-                        >
-                          {isPlaying ? (
-                            <VolumeX className="h-3 w-3" />
-                          ) : (
-                            <Volume2 className="h-3 w-3" />
-                          )}
-                        </button>
-                      </div>
+                      <p className="text-xs text-muted-foreground mb-1">读音</p>
                       <p className="text-neon-dim text-sm">{result.reading}</p>
                     </div>
                   )}

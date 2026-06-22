@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "pencil": {
+      "command": "C:\\Users\\mizukirikka\\.trae-cn\\extensions\\highagency.pencildev-0.6.55-universal\\out\\mcp-server-windows-x64.exe",
+      "args": ["-app", "pencil"],
+      "cwd": "C:\\Users\\mizukirikka\\.trae-cn\\extensions\\highagency.pencildev-0.6.55-universal",
+      "env": {}
+    }
+  }
+}

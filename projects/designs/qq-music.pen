@@ -1,0 +1,180 @@
+{
+  "version": "1.0",
+  "name": "QQ音乐手机App设计",
+  "designSystem": {
+    "colors": {
+      "primary": "#FF6B6B",
+      "secondary": "#FFD93D",
+      "background": "#FAFAFA",
+      "surface": "#FFFFFF",
+      "border": "#E5E5E5",
+      "textPrimary": "#1D1D1F",
+      "textSecondary": "#86868B",
+      "textTertiary": "#C7C7CC"
+    },
+    "typography": {
+      "family": "SF Pro Display",
+      "sizes": {
+        "h1": "28px",
+        "h2": "24px",
+        "body": "17px",
+        "caption": "12px"
+      }
+    },
+    "spacing": {
+      "sm": "8px",
+      "md": "16px",
+      "lg": "24px"
+    },
+    "borderRadius": {
+      "sm": "8px",
+      "md": "12px",
+      "lg": "16px"
+    },
+    "shadows": {
+      "card": "0 2px 8px rgba(0,0,0,0.06)",
+      "cardHover": "0 4px 16px rgba(0,0,0,0.1)"
+    }
+  },
+  "screens": [
+    {
+      "id": "home",
+      "name": "首页",
+      "width": 375,
+      "height": 812,
+      "components": [
+        {
+          "type": "header",
+          "gradient": "linear-gradient(135deg, #FF6B6B 0%, #FF8E8E 100%)",
+          "height": 200,
+          "content": {
+            "title": "推荐",
+            "subtitle": "为你精选"
+          }
+        },
+        {
+          "type": "carousel",
+          "title": "每日推荐",
+          "items": 6
+        },
+        {
+          "type": "horizontal-scroll",
+          "title": "热门歌单",
+          "items": 8
+        },
+        {
+          "type": "grid",
+          "title": "排行榜",
+          "columns": 2,
+          "items": 4
+        }
+      ]
+    },
+    {
+      "id": "musicHall",
+      "name": "音乐馆",
+      "width": 375,
+      "height": 812,
+      "components": [
+        {
+          "type": "search-bar",
+          "placeholder": "搜索歌曲、歌手、专辑"
+        },
+        {
+          "type": "tabs",
+          "items": ["推荐", "排行榜", "分类", "电台"]
+        },
+        {
+          "type": "list",
+          "items": [
+            {"type": "chart", "rank": 1, "title": "热歌榜"},
+            {"type": "chart", "rank": 2, "title": "飙升榜"},
+            {"type": "chart", "rank": 3, "title": "新歌榜"},
+            {"type": "chart", "rank": 4, "title": "流行榜"}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "myMusic",
+      "name": "我的音乐",
+      "width": 375,
+      "height": 812,
+      "components": [
+        {
+          "type": "profile-card",
+          "avatar": "large",
+          "name": "用户昵称",
+          "stats": {"songs": 128, "albums": 56, "mv": 8}
+        },
+        {
+          "type": "section",
+          "title": "我喜欢",
+          "count": 256
+        },
+        {
+          "type": "section",
+          "title": "自建歌单",
+          "count": 12
+        }
+      ]
+    },
+    {
+      "id": "player",
+      "name": "播放界面",
+      "width": 375,
+      "height": 812,
+      "components": [
+        {
+          "type": "album-cover",
+          "size": "large"
+        },
+        {
+          "type": "song-info",
+          "title": "歌曲名称",
+          "artist": "歌手名",
+          "album": "专辑名"
+        },
+        {
+          "type": "progress-bar",
+          "showLyrics": true
+        },
+        {
+          "type": "controls",
+          "items": ["previous", "play", "next", "shuffle", "repeat"]
+        }
+      ]
+    },
+    {
+      "id": "search",
+      "name": "搜索界面",
+      "width": 375,
+      "height": 812,
+      "components": [
+        {
+          "type": "search-bar",
+          "expandable": true,
+          "voiceInput": true
+        },
+        {
+          "type": "section",
+          "title": "热搜榜",
+          "items": 10
+        },
+        {
+          "type": "section",
+          "title": "搜索历史",
+          "items": 8
+        }
+      ]
+    }
+  ],
+  "navigation": {
+    "type": "bottom-nav",
+    "items": [
+      {"id": "home", "icon": "home", "label": "首页"},
+      {"id": "musicHall", "icon": "music", "label": "音乐馆"},
+      {"id": "myMusic", "icon": "profile", "label": "我的"}
+    ]
+  }
+}

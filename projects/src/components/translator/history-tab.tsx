@@ -11,6 +11,7 @@ import {
   Clock,
   ArrowRightLeft,
   Loader2,
+  X,
 } from "lucide-react";
 
 interface HistoryRecord {
@@ -37,6 +38,8 @@ export function HistoryTab() {
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(false);
   const [hasMore, setHasMore] = useState(true);
+  const [selectedRecord, setSelectedRecord] = useState<HistoryRecord | null>(null);
+  const [showModal, setShowModal] = useState(false);
   const pageSize = 20;
 
   const fetchHistory = useCallback(
@@ -101,6 +104,11 @@ export function HistoryTab() {
     []
   );
 
+  const handleRecordClick = (record: HistoryRecord) => {
+    setSelectedRecord(record);
+    setShowModal(true);
+  };
+
   const formatDate = (dateStr: string) => {
     const date = new Date(dateStr);
     const now = new Date();
@@ -147,7 +155,8 @@ export function HistoryTab() {
           {records.map((record) => (
             <div
               key={record.id}
-              className="rounded-lg bg-surface border border-border/30 p-4 hover:border-neon/20 transition-colors"
+              className="rounded-lg bg-surface border border-border/30 p-4 hover:border-neon/20 hover:bg-neon/5 transition-all cursor-pointer"
+              onClick={() => handleRecordClick(record)}
             >
               <div className="flex items-start justify-between gap-3">
                 <div className="flex-1 min-w-0 space-y-1.5">
@@ -181,7 +190,10 @@ export function HistoryTab() {
 
                 <div className="flex items-center gap-1 shrink-0">
                   <button
-                    onClick={() => handleFeedback(record.id, "good")}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleFeedback(record.id, "good");
+                    }}
                     className={`p-1 rounded transition-colors ${
                       record.feedback === "good"
                         ? "text-green-400 bg-green-400/10"
@@ -191,7 +203,10 @@ export function HistoryTab() {
                     <ThumbsUp className="h-3 w-3" />
                   </button>
                   <button
-                    onClick={() => handleFeedback(record.id, "bad")}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleFeedback(record.id, "bad");
+                    }}
                     className={`p-1 rounded transition-colors ${
                       record.feedback === "bad"
                         ? "text-red-400 bg-red-400/10"
@@ -232,6 +247,132 @@ export function HistoryTab() {
           )}
         </div>
       </ScrollArea>
+
+      {/* Modal */}
+      {showModal && selectedRecord && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          {/* Backdrop */}
+          <div
+            className="absolute inset-0 bg-black/50 backdrop-blur-sm"
+            onClick={() => setShowModal(false)}
+          />
+
+          {/* Modal content */}
+          <div className="relative w-full max-w-lg bg-background border border-border/50 rounded-xl shadow-2xl overflow-hidden">
+            {/* Header */}
+            <div className="flex items-center justify-between px-6 py-4 border-b border-border/50 bg-surface">
+              <div className="flex items-center gap-2">
+                <span
+                  className={`inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded font-medium ${
+                    selectedRecord.direction === "ja2zh"
+                      ? "bg-blue-500/10 text-blue-400"
+                      : "bg-purple-500/10 text-purple-400"
+                  }`}
+                >
+                  <ArrowRightLeft className="h-3 w-3" />
+                  {selectedRecord.direction === "ja2zh" ? "日→中" : "中→日"}
+                </span>
+                <span className="text-xs text-muted-foreground">
+                  {formatDate(selectedRecord.created_at)}
+                </span>
+              </div>
+              <button
+                onClick={() => setShowModal(false)}
+                className="p-1 rounded hover:bg-muted transition-colors"
+              >
+                <X className="h-4 w-4 text-muted-foreground" />
+              </button>
+            </div>
+
+            {/* Body */}
+            <div className="p-6">
+              <div className="grid grid-cols-2 gap-6">
+                {/* Source text (left) */}
+                <div className="space-y-2">
+                  <div className="flex items-center gap-2">
+                    <span
+                      className={`text-xs font-medium ${
+                        selectedRecord.direction === "ja2zh"
+                          ? "text-blue-400"
+                          : "text-purple-400"
+                      }`}
+                    >
+                      {selectedRecord.direction === "ja2zh" ? "日文原文" : "中文原文"}
+                    </span>
+                  </div>
+                  <div className="p-4 bg-surface rounded-lg min-h-[120px]">
+                    <p className="text-foreground text-sm leading-relaxed whitespace-pre-wrap">
+                      {selectedRecord.source_text}
+                    </p>
+                  </div>
+                </div>
+
+                {/* Translated text (right) */}
+                <div className="space-y-2">
+                  <div className="flex items-center gap-2">
+                    <span
+                      className={`text-xs font-medium ${
+                        selectedRecord.direction === "ja2zh"
+                          ? "text-purple-400"
+                          : "text-blue-400"
+                      }`}
+                    >
+                      {selectedRecord.direction === "ja2zh" ? "中文翻译" : "日文翻译"}
+                    </span>
+                  </div>
+                  <div className="p-4 bg-neon/5 border border-neon/20 rounded-lg min-h-[120px]">
+                    <p className="text-foreground text-sm leading-relaxed whitespace-pre-wrap">
+                      {selectedRecord.translated_text}
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              {/* Reading (if available) */}
+              {selectedRecord.reading && (
+                <div className="mt-4 space-y-2">
+                  <span className="text-xs font-medium text-neon">读音</span>
+                  <div className="p-3 bg-neon/5 rounded-lg">
+                    <p className="text-neon-dim text-sm">{selectedRecord.reading}</p>
+                  </div>
+                </div>
+              )}
+
+              {/* Feedback buttons */}
+              <div className="flex items-center justify-end gap-3 mt-6 pt-4 border-t border-border/30">
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleFeedback(selectedRecord.id, "bad");
+                  }}
+                  className={`flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm transition-colors ${
+                    selectedRecord.feedback === "bad"
+                      ? "text-red-400 bg-red-400/10"
+                      : "text-muted-foreground hover:text-red-400"
+                  }`}
+                >
+                  <ThumbsDown className="h-4 w-4" />
+                  不靠谱
+                </button>
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleFeedback(selectedRecord.id, "good");
+                  }}
+                  className={`flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm transition-colors ${
+                    selectedRecord.feedback === "good"
+                      ? "text-green-400 bg-green-400/10"
+                      : "text-muted-foreground hover:text-green-400"
+                  }`}
+                >
+                  <ThumbsUp className="h-4 w-4" />
+                  靠谱
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

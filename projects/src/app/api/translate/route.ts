@@ -1,98 +1,96 @@
-import { NextRequest } from "next/server";
-import { LLMClient, Config, HeaderUtils } from "coze-coding-dev-sdk";
-import { getSupabaseClient } from "@/storage/database/supabase-client";
-
-const SYSTEM_PROMPT_JA2ZH = `你是一个专业的日语翻译助手。用户会给你一段日文文本，你需要：
-
-1. 将日文翻译成自然流畅的中文
-2. 为日文文本提供假名注音（振り仮名），用括号标注在汉字后面，例如：日本語（にほんご）
-
-请严格按照以下 JSON 格式输出，不要输出任何其他内容：
-{"translation":"中文翻译","reading":"假名注音版本"}`;
-
-const SYSTEM_PROMPT_ZH2JA = `你是一个专业的中文到日语翻译助手。用户会给你一段中文文本，你需要：
-
-1. 将中文翻译成自然流畅的日语
-2. 为日语翻译提供假名注音（振り仮名），用括号标注在汉字后面，例如：日本語（にほんご）
-
-请严格按照以下 JSON 格式输出，不要输出任何其他内容：
-{"translation":"日语翻译","reading":"假名注音版本"}`;
+import { NextRequest } from 'next/server';
+import { TranslationService } from '@/services/translation';
+import { getDb, translationHistory } from '@/storage/database/drizzle-client';
+import { TranslationError, TranslationErrorType } from '@/services/translation/providers/base';
+import type { TranslationRequest } from '@/services/translation/providers/base';
 
 export async function POST(request: NextRequest) {
-  const { text, direction = "ja2zh" } = await request.json();
+  const { text, direction = 'ja2zh' } = await request.json();
 
-  if (!text || typeof text !== "string" || text.trim().length === 0) {
-    return new Response(JSON.stringify({ error: "请输入要翻译的文本" }), {
+  if (!text || typeof text !== 'string' || text.trim().length === 0) {
+    return new Response(JSON.stringify({ error: '请输入要翻译的文本' }), {
       status: 400,
-      headers: { "Content-Type": "application/json" },
+      headers: { 'Content-Type': 'application/json' },
     });
   }
 
-  const customHeaders = HeaderUtils.extractForwardHeaders(request.headers);
-  const config = new Config();
-  const client = new LLMClient(config, customHeaders);
-
-  const systemPrompt =
-    direction === "zh2ja" ? SYSTEM_PROMPT_ZH2JA : SYSTEM_PROMPT_JA2ZH;
-  const messages = [
-    { role: "system" as const, content: systemPrompt },
-    { role: "user" as const, content: text.trim() },
-  ];
-
+  const service = new TranslationService();
   const encoder = new TextEncoder();
-  let fullContent = "";
+  let fullContent = '';
 
   const stream = new ReadableStream({
     async start(controller) {
       try {
-        const llmStream = client.stream(messages, {
-          model: "doubao-seed-2-0-pro-260215",
-          temperature: 0.3,
-        });
+        const translationRequest: TranslationRequest = {
+          text: text.trim(),
+          direction: direction as 'ja2zh' | 'zh2ja',
+        };
 
-        for await (const chunk of llmStream) {
-          if (chunk.content) {
-            const text = chunk.content.toString();
-            fullContent += text;
-            controller.enqueue(
-              encoder.encode(`data: ${JSON.stringify({ content: text })}\n\n`)
-            );
-          }
+        for await (const chunk of service.translateStream(translationRequest)) {
+          fullContent += chunk;
+          controller.enqueue(encoder.encode(`data: ${JSON.stringify({ content: chunk })}\n\n`));
         }
 
-        // Try to save to history after streaming completes
         try {
-          const parsed = JSON.parse(fullContent);
-          const supabase = getSupabaseClient();
-          await supabase.from("translation_history").insert({
+          const db = getDb();
+          let translation = fullContent;
+          let reading: string | null = null;
+
+          try {
+            const parsed = JSON.parse(fullContent);
+            translation = parsed.translation || fullContent;
+            reading = parsed.reading || null;
+          } catch {
+            // Keep raw content if parsing fails
+          }
+
+          await db.insert(translationHistory).values({
             source_text: text.trim(),
-            translated_text: parsed.translation || fullContent,
-            reading: parsed.reading || null,
+            translated_text: translation,
+            reading,
             direction,
           });
         } catch {
-          // If parsing fails, save raw content
-          try {
-            const supabase = getSupabaseClient();
-            await supabase.from("translation_history").insert({
-              source_text: text.trim(),
-              translated_text: fullContent,
-              reading: null,
-              direction,
-            });
-          } catch {
-            // Silently fail - history save should not block the response
-          }
+          // Silently fail - history save should not block the response
         }
 
         controller.enqueue(encoder.encode(`data: [DONE]\n\n`));
         controller.close();
+
       } catch (error) {
-        const errorMessage =
-          error instanceof Error ? error.message : "翻译请求失败";
-        controller.enqueue(
-          encoder.encode(`data: ${JSON.stringify({ error: errorMessage })}\n\n`)
-        );
+        let errorMessage = '翻译请求失败';
+        let statusCode = 500;
+
+        if (error instanceof TranslationError) {
+          switch (error.type) {
+            case TranslationErrorType.UNAUTHORIZED:
+              errorMessage = 'API 密钥无效，请检查配置';
+              statusCode = 401;
+              break;
+            case TranslationErrorType.FORBIDDEN:
+              errorMessage = '无权限访问该资源';
+              statusCode = 403;
+              break;
+            case TranslationErrorType.RATE_LIMITED:
+              errorMessage = '请求过于频繁，请稍后重试';
+              statusCode = 429;
+              break;
+            case TranslationErrorType.TIMEOUT:
+              errorMessage = '请求超时，请稍后重试';
+              statusCode = 408;
+              break;
+            case TranslationErrorType.SERVER_ERROR:
+              errorMessage = '服务端错误，请稍后重试';
+              statusCode = 503;
+              break;
+            default:
+              errorMessage = error.message;
+          }
+        } else if (error instanceof Error) {
+          errorMessage = error.message;
+        }
+
+        controller.enqueue(encoder.encode(`data: ${JSON.stringify({ error: errorMessage })}\n\n`));
         controller.close();
       }
     },
@@ -100,9 +98,9 @@ export async function POST(request: NextRequest) {
 
   return new Response(stream, {
     headers: {
-      "Content-Type": "text/event-stream",
-      "Cache-Control": "no-cache",
-      Connection: "keep-alive",
+      'Content-Type': 'text/event-stream',
+      'Cache-Control': 'no-cache',
+      Connection: 'keep-alive',
     },
   });
 }
